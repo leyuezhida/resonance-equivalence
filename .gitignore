@@ -1,0 +1,27 @@
+# 构建产物
+build/
+out/
+run/
+.gradle/
+*.class
+
+# 第三方 mod 二进制（不随仓库分发；构建前请自行放入 libs/）
+/*.jar
+resonance_equivalence/libs/*.jar
+!resonance_equivalence/libs/.gitkeep
+!dist/*.jar
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# 工作区 / 本地调试材料
+.workbuddy/
+tools/
+test-evidence/screen-*.png
+test-evidence/launch-console.log
+*.log

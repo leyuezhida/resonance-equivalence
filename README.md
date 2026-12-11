@@ -1,0 +1,124 @@
+# 共振等价 / Resonance Equivalence
+
+让「共振存储」（RS Integration）的递归合成在**缺料**时，按 ProjectE 的原价 EMC
+从**发起合成的玩家**身上扣除 EMC，兑换该玩家**已在转化桌学习过**的物品。
+
+> Minecraft 1.20.1 / Forge 47.x
+> 依赖：[ProjectE](https://modrinth.com/mod/projecte)、[RS Integration](https://modrinth.com/mod/rs-integration)
+
+---
+
+## 它解决什么问题
+
+原版共振存储的递归合成，材料不够就是不够，只能自己去补。
+装了这个模组之后：
+
+- 你要合成 64 个钻石块，网络里只有 5 个钻石、背包里 3 个 → 剩下 8×9−8=64 个钻石的缺口，
+  直接从你的 EMC 里扣，扣完就把料送到合成线上。
+- 你要的东西**根本没有配方**，但你已经学过、ProjectE 也给它定了价 → 直接扣 EMC 给你做出来。
+
+## 行为细节
+
+| 项目 | 行为 |
+|------|------|
+| 结算顺序 | 存储网络 → 背包 → 玩家背包 → **EMC 补差额**（物理库存永远优先） |
+| 兑换资格 | 必须在转化桌**已学习**该物品，且 ProjectE 给它定了 EMC 价 |
+| 计价 | 严格等价：`单价 = ProjectE EMC 原值`（可配置倍率） |
+| 扣款时机 | 真正取料时（`Reservation#commit`）才扣，没取到料不扣 |
+| 余额不足 | 合成前复核会失败，终端提示"材料来源或份额已变化，请重新规划"，不会吞物品 |
+| 生效开关 | 跟随合成计划里的**"存储网络"**开关（RSI 的开关只有三档，EMC 来源挂在网络档上） |
+| 生效范围 | 手动终端、递归合成任务、机器自动合成、订单终端等所有走同一套解析器的入口 |
+
+## 安装
+
+1. 把 `resonance_equivalence-1.20.1-1.0.0.jar` 放进 `mods/`
+2. 确保 `ProjectE` 与 `rs_integration`（1.6+）也在
+3. 启动游戏。日志会打印：
+   ```
+   [共振等价] 已注册 EMC 材料来源 (source=true, planSummary=true)，池=resonance_equivalence:player_emc，计价倍率=1.0
+   ```
+
+## 配置
+
+`config/resonance_equivalence-common.toml`
+
+```toml
+[general]
+    # 总开关。关闭后不再参与任何合成计划
+    enabled = true
+    # 必须已学习才允许用 EMC 兑换
+    require_learned = true
+    # 计价倍率：1.0 = 与转化桌同价；>1 表示加价
+    price_multiplier = 1.0
+    # 是否允许兑换带 NBT 的物品（默认只兑换无 NBT 的标准形态）
+    include_nbt_items = false
+    # 单一计划内同种物品由 EMC 提供的数量上限
+    per_item_limit = 1000000
+    # 在合成计划预览里显示 EMC 补料汇总
+    show_plan_summary = true
+    # 每次扣 EMC 写一条服务端日志
+    log_transactions = true
+```
+
+## 命令
+
+| 命令 | 权限 | 说明 |
+|------|------|------|
+| `/resonance_equivalence status` | 所有人 | 查看 EMC 余额、可兑换物品数、最低单价、注册状态 |
+| `/resonance_equivalence selftest` | 2 | 在当前存档跑全链路自检（临时注入 EMC 与知识，结束后还原） |
+
+## 界面表现
+
+在共振存储的**合成计划预览**里会多出一行：
+
+```
+共振等价：缺料由 EMC 补足 524288 点（2 种材料）
+```
+
+材料行上还会显示单件的 `EMC × 单价` 与该项小计，确认前就能知道要花多少。
+
+## 已知边界
+
+- **不会**凭空把物品塞进存储网络。EMC 只在合成取料时结算，库存里不会多出"买来的存货"。
+- 带 NBT 的物品默认不兑换（附魔书、损坏工具等）。需要时把 `include_nbt_items` 打开。
+- 只影响"玩家发起"的合成：`rs_integration` 的合成上下文里始终有发起玩家，所以机器/任务自动合成
+  也会扣**任务发起者**的 EMC。
+- 如果某物品在 ProjectE 里 EMC 为 0（未定价），即使已学习也不会被兑换。
+
+## 排查
+
+1. 日志里搜 `[共振等价]`。启动时应有注册成功那一行。
+2. `/resonance_equivalence status` 看不到"可兑换已学物品 > 0" → 去转化桌多学几个有 EMC 价的物品。
+3. 合成时仍然报缺料 → 检查合成计划界面里"存储网络"开关是否打开（EMC 来源跟随它）。
+
+---
+
+## 从源码构建
+
+需要：JDK 17、Gradle 8.8（ForgeGradle 6 强制要求 Java 17 工具链）。
+
+第三方 mod 的二进制**不随本仓库分发**（RS Integration 为 All Rights Reserved），构建前自行放入：
+
+```
+resonance_equivalence/libs/ProjectE-1.20.1-PE1.0.1.jar
+resonance_equivalence/libs/rs_integration-1.6.2.jar
+```
+
+然后：
+
+```bash
+cd resonance_equivalence
+gradle build          # 产物在 build/libs/
+```
+
+工程配置：`minecraft_version=1.20.1`、`forge_version=47.4.16`、映射 `official`。
+
+## 实现要点
+
+详细接缝清单（逐条带反编译出处）见 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)，
+测试与验收记录见 [`docs/TEST-REPORT.md`](docs/TEST-REPORT.md)，章程对照与遗留问题见
+[`docs/SUMMARY.md`](docs/SUMMARY.md)。
+
+一句话概括：注册 `RSICraftingMaterialSources`，把玩家 EMC 建模成一个"资源池 + 单价"的材料来源；
+物理库存（网络/背包/玩家背包）取完仍有差额时才动用它；真正扣款发生在 `Reservation#commit()`。
+

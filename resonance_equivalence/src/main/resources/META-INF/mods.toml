@@ -1,0 +1,47 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="resonance_equivalence"
+version="1.0.0"
+displayName="共振等价 / Resonance Equivalence"
+authors="resonance"
+description='''
+让"共振存储"（RS Integration）的递归合成在缺料时，按 ProjectE 的原价 EMC
+从发起合成的玩家身上扣除 EMC，换取该玩家已在转化桌学习过的物品。
+
+- 只兑换"已学习"且有 EMC 定价的物品
+- 严格等价计价（可配置倍率）
+- 缺料按差额补足：先吃网络/背包/玩家背包，剩下的才用 EMC
+- 合成计划预览里会显示本次 EMC 补料汇总
+- 命令：/resonance_equivalence status | selftest
+'''
+
+[[dependencies.resonance_equivalence]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.resonance_equivalence]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.20.1]"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.resonance_equivalence]]
+    modId="projecte"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.resonance_equivalence]]
+    modId="rs_integration"
+    mandatory=false
+    versionRange="[1.6,)"
+    ordering="AFTER"
+    side="BOTH"
