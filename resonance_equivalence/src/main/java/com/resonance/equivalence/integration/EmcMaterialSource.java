@@ -60,7 +60,9 @@ public final class EmcMaterialSource implements RSICraftingMaterialSources.Sourc
         }
 
         Set<Item> filter = context.itemTypes();
-        long limit = REConfig.perItemLimit();
+        // 跟随余额时不再用固定上限卡住报价：上游 Budget 会用 min(limit, 余额/单价) 自行收敛，
+        // limit 只作为"最大可供给量"的上界。这样上游的 mayConsumeDirect 更容易判定为"够"，直接取料不递归。
+        long limit = REConfig.emcLimitFollowsBalance() ? Long.MAX_VALUE / 1024L : REConfig.perItemLimit();
         List<RSICraftingMaterialSources.Offer> offers = new ArrayList<>(quotes.size());
         Set<String> seen = new HashSet<>();
 

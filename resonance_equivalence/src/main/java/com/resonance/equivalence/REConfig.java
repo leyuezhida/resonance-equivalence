@@ -16,6 +16,9 @@ public final class REConfig {
     private static final ForgeConfigSpec.IntValue PER_ITEM_LIMIT;
     private static final ForgeConfigSpec.BooleanValue SHOW_PLAN_SUMMARY;
     private static final ForgeConfigSpec.BooleanValue LOG_TRANSACTIONS;
+    private static final ForgeConfigSpec.BooleanValue EMC_LIMIT_FOLLOWS_BALANCE;
+    private static final ForgeConfigSpec.BooleanValue AUTO_LEARN_PRODUCTS;
+    private static final ForgeConfigSpec.BooleanValue AUTO_LEARN_NOTIFY;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -43,6 +46,21 @@ public final class REConfig {
         LOG_TRANSACTIONS = builder
                 .comment("每次实际扣除 EMC 时写一条服务端日志，便于核对消耗。")
                 .define("log_transactions", true);
+        EMC_LIMIT_FOLLOWS_BALANCE = builder
+                .comment(
+                        "让 EMC 的可供给量跟随余额而不是固定上限。",
+                        "开启后，只要余额买得起，EMC 就能整项覆盖一层需求，上游会直接取料而不再向下递归",
+                        "（参考 CraftingResolver 的 mayConsumeDirect 判定）。关闭则退回 per_item_limit。")
+                .define("emc_limit_follows_balance", true);
+        AUTO_LEARN_PRODUCTS = builder
+                .comment(
+                        "递归合成成功后，把本次链上产出的、ProjectE 有 EMC 定价的物品自动加入玩家知识。",
+                        "好处：这些物品下次可以直接用 EMC 买，不再递归展开，能显著降低撞到",
+                        "RS Integration 规划复杂度上限的概率。")
+                .define("auto_learn_products", true);
+        AUTO_LEARN_NOTIFY = builder
+                .comment("自动学习后给玩家发一条动作栏提示。")
+                .define("auto_learn_notify", true);
         builder.pop();
 
         SPEC = builder.build();
@@ -85,6 +103,18 @@ public final class REConfig {
 
     public static boolean logTransactions() {
         return bool(LOG_TRANSACTIONS, true);
+    }
+
+    public static boolean emcLimitFollowsBalance() {
+        return bool(EMC_LIMIT_FOLLOWS_BALANCE, true);
+    }
+
+    public static boolean autoLearnProducts() {
+        return bool(AUTO_LEARN_PRODUCTS, true);
+    }
+
+    public static boolean autoLearnNotify() {
+        return bool(AUTO_LEARN_NOTIFY, true);
     }
 
     private static boolean bool(ForgeConfigSpec.BooleanValue value, boolean fallback) {

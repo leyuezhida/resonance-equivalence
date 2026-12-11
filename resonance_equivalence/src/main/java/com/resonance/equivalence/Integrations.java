@@ -46,6 +46,8 @@ public final class Integrations {
                 RSIPlanExtensions.Source.STORAGE_NETWORK,
                 new EmcMaterialSource());
         boolean summary = RSIPlanExtensions.register(EmcMaterialSource.ID, new EmcPlanSummary());
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(
+                com.resonance.equivalence.integration.CraftLearning.class);
         registered = true;
         ResonanceEquivalence.LOG.info(
                 "[共振等价] 已注册 EMC 材料来源 (source={}, planSummary={})，池={}，计价倍率={}",

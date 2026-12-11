@@ -1,5 +1,39 @@
 # 变更记录
 
+## 1.2.0
+
+### 新增：合成链自动学习
+
+递归合成成功后（`RecursiveCraftSucceededEvent`，携带本次全部产出 `Map<IntegrationResourceKey, Long>`），
+把其中**有 ProjectE EMC 定价**、且玩家尚未学习的物品自动加入知识库，并同步给客户端。
+聊天栏会提示本次学了几项。
+
+意义：这既是"合成过的东西自动学会"的便利，也是**防递归的根治手段**——
+未学习的中间产物无法被 EMC 报价，上层只能硬递归展开；学过之后
+上游的"现有供给够就直接取料"（`CraftingResolver.java:1419-1428`，`countMatching` 已含 EMC 份额）
+就能直接命中，递归链在那一层断掉。
+
+配置：`auto_learn_products`（默认 true）、`auto_learn_notify`（默认 true）。
+
+### 新增：`emc_limit_follows_balance`
+
+开启后不再用固定的 `per_item_limit` 卡住报价，改为"余额能买多少就报多少"
+（上限 `Long.MAX_VALUE / 1024`，实际供给由上游 `Budget` 按 `余额 ÷ 单价` 收敛）。
+好处同样是让"整项覆盖"更容易成立，减少向下递归。关闭则退回 `per_item_limit`。
+
+### 关于"草稿不可执行"的更正
+
+上一版把原因归为"余额不足"，**判断有误**。实际日志显示：
+
+```
+[RSI-plan] recipe=projecte:dm_pedestal outcome=BUDGET_EXHAUSTED
+           diagnostic=COMPLEXITY_LIMIT nodes=1 allocatedRoots=2 missingRoots=0 missingInputs=1
+```
+
+`BUDGET_EXHAUSTED` 是上游求解预算耗尽（`CraftPlanOutcomeResolver.java:30`），
+界面统一显示为"配方深度、分支或步骤达到安全规划上限，**本次未能确认**材料是否充足"——
+是"没算完"，不是"缺料"。1.1.0 加的 `quote` 命令与缺口行仍然有用，但它解释的是另一类问题。
+
 ## 1.1.0
 
 针对"合成树里偶尔出现 `草稿 · 只读 / 草稿不可执行`"的反馈，补齐"为什么补不上"的信息。
