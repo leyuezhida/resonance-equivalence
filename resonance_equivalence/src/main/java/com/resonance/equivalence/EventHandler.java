@@ -16,7 +16,7 @@ public final class EventHandler {
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
-        ResonanceCommand.register(event.getDispatcher());
+        ResonanceCommand.register(event.getDispatcher(), event.getBuildContext());
     }
 
     @SubscribeEvent

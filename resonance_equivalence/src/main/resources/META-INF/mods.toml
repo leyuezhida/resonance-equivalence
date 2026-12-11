@@ -4,7 +4,7 @@ license="MIT"
 
 [[mods]]
 modId="resonance_equivalence"
-version="1.0.0"
+version="1.1.0"
 displayName="共振等价 / Resonance Equivalence"
 authors="resonance"
 description='''

@@ -4,6 +4,7 @@ import com.huanghuang.rsintegration.api.IntegrationResourceKey;
 import com.huanghuang.rsintegration.api.RSIPlanExtensions;
 import com.resonance.equivalence.ProjectEBridge;
 import com.resonance.equivalence.REConfig;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,6 +32,8 @@ public final class EmcPlanSummary implements RSIPlanExtensions.Provider {
         }
         long total = 0L;
         int kinds = 0;
+        long gapTotal = 0L;
+        int gapKinds = 0;
         Map<IntegrationResourceKey, RSIPlanExtensions.MaterialNote> notes = new LinkedHashMap<>();
 
         for (RSIPlanExtensions.SourceAllocation allocation : context.sourceAllocations()) {
@@ -49,11 +52,31 @@ public final class EmcPlanSummary implements RSIPlanExtensions.Provider {
                     List.of("§e" + subtotal + "§7 EMC（" + unit + " × " + allocation.count() + "）")));
         }
 
-        if (kinds <= 0) {
+        // 仍有缺口、但本来源"有价可报"的材料：说明是余额不足或未学习导致的补不上
+        for (RSIPlanExtensions.Material material : context.initialMaterials()) {
+            if (material.missing() <= 0L) {
+                continue;
+            }
+            long unit = unitCostOf(material.key());
+            if (unit <= 0L) {
+                continue;
+            }
+            gapTotal = saturatingAdd(gapTotal, saturatingMultiply(unit, material.missing()));
+            gapKinds++;
+        }
+
+        if (kinds <= 0 && gapKinds <= 0) {
             return;
         }
-        String line = "§b共振等价§7：缺料由 EMC 补足 §e" + total + "§7 点（" + kinds + " 种材料）";
-        sink.accept(new RSIPlanExtensions.Decoration(List.of(line), notes));
+        List<String> lines = new ArrayList<>(2);
+        if (kinds > 0) {
+            lines.add("§b共振等价§7：缺料由 EMC 补足 §e" + total + "§7 点（" + kinds + " 种材料）");
+        }
+        if (gapKinds > 0) {
+            lines.add("§c共振等价§7：另有 §e" + gapTotal + "§7 点 EMC 缺口（" + gapKinds
+                    + " 种材料）未能补足——余额不足或该物品尚未在转化桌学习");
+        }
+        sink.accept(new RSIPlanExtensions.Decoration(List.copyOf(lines), notes));
     }
 
     private static long unitCostOf(IntegrationResourceKey key) {
